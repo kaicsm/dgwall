@@ -1,0 +1,6 @@
+[Unit]
+Description=DGWall - Dynamic GNOME Wallpapers
+
+[Service]
+ExecStart=/opt/dgwall/bin/dgwall
+Type=oneshot
