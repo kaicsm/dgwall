@@ -1,6 +1,15 @@
 use chrono::{Local, Timelike};
 use notify_rust::Notification;
-use std::{env, path::Path, process::Command};
+use serde::Deserialize;
+use std::{env, fs, path::Path, process::Command};
+
+const CONFIG_PATH: &str = ".config/dgwall/config.toml";
+const WALLPAPERS_PATH: &str = ".config/dgwall/wallpapers";
+
+#[derive(Deserialize, Debug)]
+struct Config {
+    auto_theme: bool,
+}
 
 #[derive(PartialEq, Debug)]
 enum SystemTheme {
@@ -80,14 +89,37 @@ fn find_wallpaper(base_path: &Path, name: &str) -> Option<String> {
     None
 }
 
+fn auto_theme(day_time: &DayTime, current_theme: &mut SystemTheme) {
+    match day_time {
+        DayTime::Morning | DayTime::Afternoon if *current_theme == SystemTheme::Dark => {
+            set_system_theme(&SystemTheme::Light);
+            *current_theme = SystemTheme::Light;
+        }
+        DayTime::Night | DayTime::Dawn if *current_theme == SystemTheme::Light => {
+            set_system_theme(&SystemTheme::Dark);
+            *current_theme = SystemTheme::Dark;
+        }
+        _ => {}
+    }
+}
+
 fn main() {
     let home_dir = env::var("HOME").expect("Could not find HOME directory");
-    let wallpapers_path = Path::new(&home_dir).join(".config/wallpapers");
+    let wallpapers_path = Path::new(&home_dir).join(WALLPAPERS_PATH);
+
+    let config: Result<Config, String> =
+        match fs::read_to_string(Path::new(&home_dir).join(CONFIG_PATH)) {
+            Ok(content) => match toml::from_str(&content) {
+                Ok(config) => Ok(config),
+                Err(e) => Err(e.to_string()),
+            },
+            Err(e) => Err(e.to_string()),
+        };
 
     let hour = Local::now().hour();
     let day_time = DayTime::from_hour(hour);
 
-    let mut current_theme = match get_system_theme() {
+    let mut current_theme: SystemTheme = match get_system_theme() {
         Ok(theme) => theme,
         Err(e) => {
             let _ = Notification::new().summary("DGWall").body(&e).show();
@@ -95,16 +127,10 @@ fn main() {
         }
     };
 
-    match day_time {
-        DayTime::Morning | DayTime::Afternoon if current_theme == SystemTheme::Dark => {
-            set_system_theme(&SystemTheme::Light);
-            current_theme = SystemTheme::Light;
+    if let Ok(config) = config {
+        if config.auto_theme {
+            auto_theme(&day_time, &mut current_theme);
         }
-        DayTime::Night | DayTime::Dawn if current_theme == SystemTheme::Light => {
-            set_system_theme(&SystemTheme::Dark);
-            current_theme = SystemTheme::Dark;
-        }
-        _ => {}
     }
 
     let image_name = match day_time {

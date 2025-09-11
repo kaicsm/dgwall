@@ -1,10 +1,10 @@
 # DGWall - Dynamic GNOME Wallpapers
 
-DGWall automatically changes your GNOME desktop wallpaper and theme based on the time of day.
+DGWall automatically changes your GNOME desktop wallpaper and, optionally, your system theme based on the time of day.
 
 ## Features
 
-- Automatically switches between light/dark themes based on time of day
+- Optionally switches between light/dark themes based on the time of day
 - Changes wallpapers to match the current period
 - Uses system notifications to report any issues
 - Runs automatically via systemd timer
@@ -20,10 +20,10 @@ cargo build --release
 2. Create the wallpapers directory:
 
 ```sh
-mkdir -p ~/.config/wallpapers
+mkdir -p ~/.config/dgwall/wallpapers
 ```
 
-3. Add your wallpapers to `~/.config/wallpapers` with the following names:
+3. Add your wallpapers to `~/.config/dgwall/wallpapers` with the following names:
 
 - `morning.[jpg|png]` - Used from 6:00 to 11:59
 - `afternoon.[jpg|png]` - Used from 12:00 to 17:59
@@ -44,8 +44,16 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now dgwall.timer
 ```
 
+## Configuration
+
+To enable the theme switcher, create the config file at `~/.config/dgwall/config.toml` with the following content:
+
+```toml
+auto_theme = true
+```
+
 ## Requirements
 
-- GNOME desktop environment
-- Rust toolchain for building
+- GNOME 42 or later
 - systemd for scheduling
+- Rust with Cargo for building
